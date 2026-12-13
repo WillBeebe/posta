@@ -405,20 +405,34 @@ func runDeposit(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	var recipientPub posta.PublicIdentity
-	var err error
-	switch {
-	case strings.TrimSpace(*recipientPubPath) != "":
-		recipientPub, err = posta.LoadPublicIdentity(*recipientPubPath)
-	case strings.TrimSpace(*pinsDir) != "" && strings.TrimSpace(*recipientID) != "":
-		var store *posta.PinStore
-		store, err = posta.OpenPinStore(*pinsDir)
-		if err == nil {
-			recipientPub, err = store.Lookup(*recipientID)
-		}
-	default:
+	recPubPath := strings.TrimSpace(*recipientPubPath)
+	pinsPath := strings.TrimSpace(*pinsDir)
+	recID := strings.TrimSpace(*recipientID)
+	pubMode := recPubPath != ""
+	pinMode := pinsPath != "" || recID != ""
+	if pubMode && pinMode {
+		fmt.Fprintln(stderr, "posta deposit: --recipient-pub cannot be combined with --pins or --recipient-id")
+		return 2
+	}
+	if !pubMode && !pinMode {
 		fmt.Fprintln(stderr, "posta deposit: provide either --recipient-pub or both --pins and --recipient-id")
 		return 2
+	}
+	if pinMode && (pinsPath == "" || recID == "") {
+		fmt.Fprintln(stderr, "posta deposit: --pins and --recipient-id must both be provided")
+		return 2
+	}
+
+	var recipientPub posta.PublicIdentity
+	var err error
+	if pubMode {
+		recipientPub, err = posta.LoadPublicIdentity(recPubPath)
+	} else {
+		var store *posta.PinStore
+		store, err = posta.OpenPinStore(pinsPath)
+		if err == nil {
+			recipientPub, err = store.Lookup(recID)
+		}
 	}
 	if err != nil {
 		fmt.Fprintf(stderr, "posta deposit: load recipient: %v\n", err)
@@ -553,7 +567,15 @@ func runOpen(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "posta open: --mailbox, --envelope, and --recipient-key are required")
 		return 2
 	}
-	if strings.TrimSpace(*senderPubPath) == "" && strings.TrimSpace(*pinsDir) == "" {
+	senderPub := strings.TrimSpace(*senderPubPath)
+	pinsPath := strings.TrimSpace(*pinsDir)
+	pubMode := senderPub != ""
+	pinMode := pinsPath != ""
+	if pubMode && pinMode {
+		fmt.Fprintln(stderr, "posta open: --sender-pub and --pins are mutually exclusive")
+		return 2
+	}
+	if !pubMode && !pinMode {
 		fmt.Fprintln(stderr, "posta open: provide either --sender-pub or --pins for separately pinned sender verification")
 		return 2
 	}
@@ -570,19 +592,19 @@ func runOpen(args []string, stdout, stderr io.Writer) int {
 	}
 
 	var opened *posta.OpenedInvitation
-	if strings.TrimSpace(*senderPubPath) != "" {
-		senderPub, err := posta.LoadPublicIdentity(*senderPubPath)
+	if pubMode {
+		loadedSenderPub, err := posta.LoadPublicIdentity(senderPub)
 		if err != nil {
 			fmt.Fprintf(stderr, "posta open: load sender public identity: %v\n", err)
 			return 1
 		}
-		opened, err = mb.Open(*envelopeID, recipientPriv, senderPub, posta.OpenOptions{})
+		opened, err = mb.Open(*envelopeID, recipientPriv, loadedSenderPub, posta.OpenOptions{})
 		if err != nil {
 			fmt.Fprintf(stderr, "posta open: %v\n", err)
 			return 1
 		}
 	} else {
-		pins, err := posta.OpenPinStore(*pinsDir)
+		pins, err := posta.OpenPinStore(pinsPath)
 		if err != nil {
 			fmt.Fprintf(stderr, "posta open: %v\n", err)
 			return 1

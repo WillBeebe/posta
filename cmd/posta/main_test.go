@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -226,4 +227,154 @@ func TestCLIEndToEndWorkflowAndFailureExits(t *testing.T) {
 	mustFail(2, "unknown-subcmd")
 	mustFail(2, "demo", "extra-arg")
 	mustFail(2, "open", "--mailbox", mbDir)
+}
+
+func TestCLIMutuallyExclusiveRecipientAndSenderModes(t *testing.T) {
+	dir := t.TempDir()
+	pinsDir := filepath.Join(dir, "pins")
+	mbDir := filepath.Join(dir, "mailbox")
+
+	alicePriv := filepath.Join(dir, "alice.priv.json")
+	alicePub := filepath.Join(dir, "alice.pub.json")
+	bobPriv := filepath.Join(dir, "bob.priv.json")
+	bobPub := filepath.Join(dir, "bob.pub.json")
+	malloryPriv := filepath.Join(dir, "mallory.priv.json")
+	malloryPub := filepath.Join(dir, "mallory.pub.json")
+
+	mustRun := func(args ...string) string {
+		t.Helper()
+		var out, errBuf bytes.Buffer
+		code := run(args, &out, &errBuf)
+		if code != 0 {
+			t.Fatalf("run(%v) exit=%d stderr=%s", args, code, errBuf.String())
+		}
+		return out.String()
+	}
+
+	mustFail := func(wantCode int, args ...string) string {
+		t.Helper()
+		var out, errBuf bytes.Buffer
+		code := run(args, &out, &errBuf)
+		if code != wantCode {
+			t.Fatalf("run(%v) exit=%d, want %d (stdout=%s stderr=%s)", args, code, wantCode, out.String(), errBuf.String())
+		}
+		return errBuf.String()
+	}
+
+	mustRun("keygen", "--id", "alice", "--private", alicePriv, "--public", alicePub)
+	mustRun("keygen", "--id", "bob", "--private", bobPriv, "--public", bobPub)
+	mustRun("keygen", "--id", "mallory", "--private", malloryPriv, "--public", malloryPub)
+	mustRun("pin", "--pins", pinsDir, "--public", alicePub)
+	mustRun("pin", "--pins", pinsDir, "--public", bobPub)
+
+	// Deposit with conflicting or partial recipient modes must exit 2 and leave mailbox untouched/empty.
+	ambiguousDepositCases := []struct {
+		name string
+		args []string
+	}{
+		{
+			name: "pub + pins + id",
+			args: []string{
+				"deposit", "--mailbox", mbDir, "--sender-key", alicePriv,
+				"--recipient-pub", malloryPub, "--pins", pinsDir, "--recipient-id", "bob",
+				"--work-ref", "nexum:task/ambig-1", "--action", "review", "--summary", "Ambiguous recipient",
+			},
+		},
+		{
+			name: "pub + pins without id",
+			args: []string{
+				"deposit", "--mailbox", mbDir, "--sender-key", alicePriv,
+				"--recipient-pub", malloryPub, "--pins", pinsDir,
+				"--work-ref", "nexum:task/ambig-2", "--action", "review", "--summary", "Partial conflict",
+			},
+		},
+		{
+			name: "pub + id without pins",
+			args: []string{
+				"deposit", "--mailbox", mbDir, "--sender-key", alicePriv,
+				"--recipient-pub", malloryPub, "--recipient-id", "bob",
+				"--work-ref", "nexum:task/ambig-3", "--action", "review", "--summary", "Partial conflict",
+			},
+		},
+		{
+			name: "pins without id",
+			args: []string{
+				"deposit", "--mailbox", mbDir, "--sender-key", alicePriv,
+				"--pins", pinsDir,
+				"--work-ref", "nexum:task/ambig-4", "--action", "review", "--summary", "Missing recipient id",
+			},
+		},
+		{
+			name: "id without pins",
+			args: []string{
+				"deposit", "--mailbox", mbDir, "--sender-key", alicePriv,
+				"--recipient-id", "bob",
+				"--work-ref", "nexum:task/ambig-5", "--action", "review", "--summary", "Missing pins dir",
+			},
+		},
+		{
+			name: "neither recipient mode",
+			args: []string{
+				"deposit", "--mailbox", mbDir, "--sender-key", alicePriv,
+				"--work-ref", "nexum:task/ambig-6", "--action", "review", "--summary", "No recipient",
+			},
+		},
+	}
+
+	for _, tc := range ambiguousDepositCases {
+		t.Run("deposit/"+tc.name, func(t *testing.T) {
+			mustFail(2, tc.args...)
+			// Mailbox directory must not even have been created or populated.
+			if _, err := os.Stat(mbDir); !os.IsNotExist(err) {
+				t.Fatalf("mailbox dir %s should not exist after rejected deposit (%v)", mbDir, err)
+			}
+		})
+	}
+
+	// Verify inbox is empty when mailbox is initialized, then deposit one valid envelope.
+	listEmpty := mustRun("list", "--mailbox", mbDir)
+	if !strings.Contains(listEmpty, `"count": 0`) {
+		t.Fatalf("expected empty inbox after rejected deposits, got %s", listEmpty)
+	}
+	mustRun(
+		"deposit",
+		"--mailbox", mbDir,
+		"--sender-key", alicePriv,
+		"--pins", pinsDir,
+		"--recipient-id", "bob",
+		"--envelope-id", "env-mutex-001",
+		"--work-ref", "nexum:task/mutex-check",
+		"--action", "verify",
+		"--summary", "Verify mutually exclusive sender modes on open",
+	)
+
+	// Open with BOTH --sender-pub and --pins must exit 2 without opening or consuming replay state.
+	mustFail(2,
+		"open",
+		"--mailbox", mbDir,
+		"--envelope", "env-mutex-001",
+		"--recipient-key", bobPriv,
+		"--sender-pub", malloryPub,
+		"--pins", pinsDir,
+	)
+
+	// Open with NEITHER --sender-pub nor --pins must exit 2.
+	mustFail(2,
+		"open",
+		"--mailbox", mbDir,
+		"--envelope", "env-mutex-001",
+		"--recipient-key", bobPriv,
+	)
+
+	// Legitimate open with --pins alone must still succeed cleanly.
+	openOut := mustRun(
+		"open",
+		"--mailbox", mbDir,
+		"--envelope", "env-mutex-001",
+		"--recipient-key", bobPriv,
+		"--pins", pinsDir,
+	)
+	if !strings.Contains(openOut, `"work_ref": "nexum:task/mutex-check"`) {
+		t.Fatalf("unexpected open output after rejected ambiguous opens: %s", openOut)
+	}
 }
