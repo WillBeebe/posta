@@ -1,0 +1,229 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestCLIDemoContract(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"demo"}, &stdout, &stderr)
+	if code != 0 {
+		t.Fatalf("demo exit code = %d, stderr = %s", code, stderr.String())
+	}
+	if stderr.Len() != 0 {
+		t.Fatalf("expected empty stderr on demo success, got %q", stderr.String())
+	}
+	validateDemoJSON(t, stdout.Bytes())
+
+	// Also verify via actual `go run . demo` subprocess with no flags.
+	cmd := exec.Command("go", "run", ".", "demo")
+	var subOut, subErr bytes.Buffer
+	cmd.Stdout = &subOut
+	cmd.Stderr = &subErr
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("go run . demo failed: %v (stderr=%s)", err, subErr.String())
+	}
+	validateDemoJSON(t, subOut.Bytes())
+}
+
+func validateDemoJSON(t *testing.T, raw []byte) {
+	t.Helper()
+	text := string(raw)
+	if strings.Contains(text, "ed25519_seed") || strings.Contains(text, "x25519_private") {
+		t.Fatalf("demo output leaked private key fields")
+	}
+
+	// Ensure stdout contains strictly one JSON object and no trailing data.
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	var rep agentReport
+	if err := dec.Decode(&rep); err != nil {
+		t.Fatalf("decode demo JSON: %v (raw=%q)", err, text)
+	}
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF {
+		t.Fatalf("expected exactly one JSON object on stdout, found trailing data")
+	}
+
+	if rep.Schema != "agent-report/v1" {
+		t.Fatalf("schema = %q, want agent-report/v1", rep.Schema)
+	}
+	if rep.Project != "posta" {
+		t.Fatalf("project = %q, want posta", rep.Project)
+	}
+	if rep.Status != "ok" {
+		t.Fatalf("status = %q, want ok", rep.Status)
+	}
+	if strings.TrimSpace(rep.Summary) == "" {
+		t.Fatalf("expected non-empty summary")
+	}
+	for _, flagKey := range []string{
+		"duplicate_rejected",
+		"wrong_recipient_rejected",
+		"tamper_rejected",
+		"replay_rejected",
+		"expiry_rejected",
+	} {
+		v, ok := rep.Result[flagKey].(bool)
+		if !ok || !v {
+			t.Fatalf("result[%q] = %#v, want true", flagKey, rep.Result[flagKey])
+		}
+	}
+	if tc, ok := rep.Result["transcript_capture"].(bool); !ok || tc {
+		t.Fatalf("result[transcript_capture] = %#v, want false", rep.Result["transcript_capture"])
+	}
+}
+
+func TestCLIEndToEndWorkflowAndFailureExits(t *testing.T) {
+	dir := t.TempDir()
+	pinsDir := filepath.Join(dir, "pins")
+	mbDir := filepath.Join(dir, "mailbox")
+
+	alicePriv := filepath.Join(dir, "alice.priv.json")
+	alicePub := filepath.Join(dir, "alice.pub.json")
+	bobPriv := filepath.Join(dir, "bob.priv.json")
+	bobPub := filepath.Join(dir, "bob.pub.json")
+	malloryPriv := filepath.Join(dir, "mallory.priv.json")
+	malloryPub := filepath.Join(dir, "mallory.pub.json")
+
+	mustRun := func(args ...string) string {
+		t.Helper()
+		var out, errBuf bytes.Buffer
+		code := run(args, &out, &errBuf)
+		if code != 0 {
+			t.Fatalf("run(%v) exit=%d stderr=%s", args, code, errBuf.String())
+		}
+		return out.String()
+	}
+
+	mustFail := func(wantCode int, args ...string) string {
+		t.Helper()
+		var out, errBuf bytes.Buffer
+		code := run(args, &out, &errBuf)
+		if code != wantCode {
+			t.Fatalf("run(%v) exit=%d, want %d (stdout=%s stderr=%s)", args, code, wantCode, out.String(), errBuf.String())
+		}
+		return errBuf.String()
+	}
+
+	// 1. Keygen for alice, bob, mallory.
+	mustRun("keygen", "--id", "alice", "--private", alicePriv, "--public", alicePub)
+	mustRun("keygen", "--id", "bob", "--private", bobPriv, "--public", bobPub)
+	mustRun("keygen", "--id", "mallory", "--private", malloryPriv, "--public", malloryPub)
+
+	// No-overwrite keygen fails cleanly.
+	mustFail(1, "keygen", "--id", "alice", "--private", alicePriv, "--public", alicePub)
+
+	// 2. Pin public identities separately.
+	mustRun("pin", "--pins", pinsDir, "--public", alicePub)
+	mustRun("pin", "--pins", pinsDir, "--public", bobPub)
+
+	// Conflicting pin for alice fails.
+	imposterPriv := filepath.Join(dir, "imposter.priv.json")
+	imposterPub := filepath.Join(dir, "imposter.pub.json")
+	mustRun("keygen", "--id", "alice", "--private", imposterPriv, "--public", imposterPub)
+	mustFail(1, "pin", "--pins", pinsDir, "--public", imposterPub)
+
+	// 3. Deposit structured invitation using pinned recipient.
+	depOut := mustRun(
+		"deposit",
+		"--mailbox", mbDir,
+		"--sender-key", alicePriv,
+		"--pins", pinsDir,
+		"--recipient-id", "bob",
+		"--envelope-id", "env-cli-001",
+		"--work-ref", "nexum:task/audit-10",
+		"--action", "audit",
+		"--summary", "Audit local posta store-and-forward encryption",
+		"--scope", "envelope.go,mailbox.go",
+		"--digest", "spec=sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+		"--constraint", "priority=high",
+		"--ttl", "30m",
+	)
+	if !strings.Contains(depOut, `"envelope_id": "env-cli-001"`) {
+		t.Fatalf("unexpected deposit output: %s", depOut)
+	}
+
+	// Duplicate deposit with same envelope ID fails cleanly.
+	mustFail(1,
+		"deposit",
+		"--mailbox", mbDir,
+		"--sender-key", alicePriv,
+		"--recipient-pub", bobPub,
+		"--envelope-id", "env-cli-001",
+		"--work-ref", "nexum:task/audit-10",
+		"--action", "audit",
+		"--summary", "Duplicate attempt",
+	)
+
+	// Transcript constraint rejected via CLI.
+	mustFail(1,
+		"deposit",
+		"--mailbox", mbDir,
+		"--sender-key", alicePriv,
+		"--recipient-pub", bobPub,
+		"--work-ref", "nexum:task/audit-11",
+		"--action", "audit",
+		"--summary", "Bad constraint",
+		"--constraint", "chat_history=hello",
+	)
+
+	// 4. List mailbox shows 1 unopened envelope.
+	listOut := mustRun("list", "--mailbox", mbDir)
+	if !strings.Contains(listOut, `"opened": false`) || !strings.Contains(listOut, `"count": 1`) {
+		t.Fatalf("unexpected list output before open: %s", listOut)
+	}
+
+	// 5. Wrong recipient fails cleanly.
+	errText := mustFail(1,
+		"open",
+		"--mailbox", mbDir,
+		"--envelope", "env-cli-001",
+		"--recipient-key", malloryPriv,
+		"--pins", pinsDir,
+	)
+	if !strings.Contains(errText, "wrong recipient") {
+		t.Fatalf("expected wrong recipient error, got %q", errText)
+	}
+
+	// 6. Legitimate recipient opens cleanly using pinned sender store.
+	openOut := mustRun(
+		"open",
+		"--mailbox", mbDir,
+		"--envelope", "env-cli-001",
+		"--recipient-key", bobPriv,
+		"--pins", pinsDir,
+	)
+	if !strings.Contains(openOut, `"work_ref": "nexum:task/audit-10"`) || !strings.Contains(openOut, `"action": "audit"`) {
+		t.Fatalf("unexpected open output: %s", openOut)
+	}
+
+	// 7. Reopening/replaying the same envelope fails cleanly.
+	replayErr := mustFail(1,
+		"open",
+		"--mailbox", mbDir,
+		"--envelope", "env-cli-001",
+		"--recipient-key", bobPriv,
+		"--sender-pub", alicePub,
+	)
+	if !strings.Contains(replayErr, "replay suppressed") {
+		t.Fatalf("expected replay suppressed error, got %q", replayErr)
+	}
+
+	// 8. List mailbox now reflects opened: true.
+	listAfter := mustRun("list", "--mailbox", mbDir)
+	if !strings.Contains(listAfter, `"opened": true`) {
+		t.Fatalf("expected opened: true after open, got %s", listAfter)
+	}
+
+	// 9. Usage errors exit with code 2.
+	mustFail(2)
+	mustFail(2, "unknown-subcmd")
+	mustFail(2, "demo", "extra-arg")
+	mustFail(2, "open", "--mailbox", mbDir)
+}
