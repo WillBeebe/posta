@@ -304,6 +304,16 @@ func runKeygen(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
+	sameDest, err := sameDestinationPath(*privPath, *pubPath)
+	if err != nil {
+		fmt.Fprintf(stderr, "posta keygen: resolve output paths: %v\n", err)
+		return 1
+	}
+	if sameDest {
+		fmt.Fprintln(stderr, "posta keygen: --private and --public must not resolve to the same destination")
+		return 2
+	}
+
 	priv, err := posta.GenerateIdentity(*id)
 	if err != nil {
 		fmt.Fprintf(stderr, "posta keygen: %v\n", err)
@@ -639,4 +649,88 @@ func writePrettyJSON(w io.Writer, v any) error {
 	}
 	_, err = fmt.Fprintln(w, string(data))
 	return err
+}
+
+func sameDestinationPath(a, b string) (bool, error) {
+	canonA, err := canonicalDestinationPath(a)
+	if err != nil {
+		return false, err
+	}
+	canonB, err := canonicalDestinationPath(b)
+	if err != nil {
+		return false, err
+	}
+	if canonA == canonB {
+		return true, nil
+	}
+	fiA, errA := os.Stat(canonA)
+	fiB, errB := os.Stat(canonB)
+	if errA == nil && errB == nil && os.SameFile(fiA, fiB) {
+		return true, nil
+	}
+	return false, nil
+}
+
+func canonicalDestinationPath(p string) (string, error) {
+	abs, err := filepath.Abs(p)
+	if err != nil {
+		return "", err
+	}
+	cur := filepath.Clean(abs)
+
+	const maxSymlinkHops = 40
+	for hops := 0; hops < maxSymlinkHops; hops++ {
+		parent := filepath.Dir(cur)
+		base := filepath.Base(cur)
+		if parent != cur {
+			resolvedParent, err := resolveExistingPrefix(parent)
+			if err != nil {
+				return "", err
+			}
+			cur = filepath.Join(resolvedParent, base)
+		}
+
+		fi, err := os.Lstat(cur)
+		if err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				return cur, nil
+			}
+			return "", err
+		}
+		if fi.Mode()&os.ModeSymlink == 0 {
+			return cur, nil
+		}
+		target, err := os.Readlink(cur)
+		if err != nil {
+			return "", err
+		}
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(filepath.Dir(cur), target)
+		}
+		cur = filepath.Clean(target)
+	}
+	return "", fmt.Errorf("too many symlink hops resolving %q", p)
+}
+
+func resolveExistingPrefix(abs string) (string, error) {
+	cur := filepath.Clean(abs)
+	var tail []string
+	for {
+		resolved, err := filepath.EvalSymlinks(cur)
+		if err == nil {
+			for i := len(tail) - 1; i >= 0; i-- {
+				resolved = filepath.Join(resolved, tail[i])
+			}
+			return filepath.Clean(resolved), nil
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return "", err
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return abs, nil
+		}
+		tail = append(tail, filepath.Base(cur))
+		cur = parent
+	}
 }

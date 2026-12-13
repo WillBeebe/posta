@@ -378,3 +378,111 @@ func TestCLIMutuallyExclusiveRecipientAndSenderModes(t *testing.T) {
 		t.Fatalf("unexpected open output after rejected ambiguous opens: %s", openOut)
 	}
 }
+
+func TestCLIKeygenRejectsIdenticalOrAliasedDestinations(t *testing.T) {
+	mustFail := func(t *testing.T, wantCode int, args ...string) string {
+		t.Helper()
+		var out, errBuf bytes.Buffer
+		code := run(args, &out, &errBuf)
+		if code != wantCode {
+			t.Fatalf("run(%v) exit=%d, want %d (stdout=%s stderr=%s)", args, code, wantCode, out.String(), errBuf.String())
+		}
+		if out.Len() != 0 {
+			t.Fatalf("expected empty stdout on rejected keygen, got %q", out.String())
+		}
+		return errBuf.String()
+	}
+
+	t.Run("identical path with --force writes nothing", func(t *testing.T) {
+		dir := t.TempDir()
+		k := filepath.Join(dir, "k")
+		mustFail(t, 2, "keygen", "--id", "x", "--private", k, "--public", k, "--force")
+		if _, err := os.Stat(k); !os.IsNotExist(err) {
+			t.Fatalf("destination %s must not be created on rejected keygen (err=%v)", k, err)
+		}
+	})
+
+	t.Run("identical path preserves existing file with and without --force", func(t *testing.T) {
+		dir := t.TempDir()
+		k := filepath.Join(dir, "existing")
+		sentinel := []byte("keep-me-intact\n")
+		if err := os.WriteFile(k, sentinel, 0o600); err != nil {
+			t.Fatalf("write sentinel: %v", err)
+		}
+		mustFail(t, 2, "keygen", "--id", "x", "--private", k, "--public", k)
+		mustFail(t, 2, "keygen", "--id", "x", "--private", k, "--public", k, "--force")
+		got, err := os.ReadFile(k)
+		if err != nil {
+			t.Fatalf("read sentinel: %v", err)
+		}
+		if !bytes.Equal(got, sentinel) {
+			t.Fatalf("existing file mutated: got %q, want %q", got, sentinel)
+		}
+	})
+
+	t.Run("lexically aliased path via dotdot", func(t *testing.T) {
+		dir := t.TempDir()
+		sub := filepath.Join(dir, "sub")
+		if err := os.MkdirAll(sub, 0o700); err != nil {
+			t.Fatalf("mkdir sub: %v", err)
+		}
+		k1 := filepath.Join(dir, "k")
+		k2 := filepath.Join(sub, "..", "k")
+		mustFail(t, 2, "keygen", "--id", "x", "--private", k1, "--public", k2, "--force")
+		if _, err := os.Stat(k1); !os.IsNotExist(err) {
+			t.Fatalf("destination %s must not be created", k1)
+		}
+	})
+
+	t.Run("symlinked parent directory alias", func(t *testing.T) {
+		dir := t.TempDir()
+		realDir := filepath.Join(dir, "real")
+		if err := os.MkdirAll(realDir, 0o700); err != nil {
+			t.Fatalf("mkdir real: %v", err)
+		}
+		linkDir := filepath.Join(dir, "link")
+		if err := os.Symlink(realDir, linkDir); err != nil {
+			t.Skipf("symlink unsupported: %v", err)
+		}
+		k1 := filepath.Join(realDir, "nested", "k")
+		k2 := filepath.Join(linkDir, "nested", "k")
+		mustFail(t, 2, "keygen", "--id", "x", "--private", k1, "--public", k2, "--force")
+		if _, err := os.Stat(k1); !os.IsNotExist(err) {
+			t.Fatalf("destination %s must not be created", k1)
+		}
+	})
+
+	t.Run("dangling symlink target alias", func(t *testing.T) {
+		dir := t.TempDir()
+		k := filepath.Join(dir, "k")
+		sym := filepath.Join(dir, "k-link")
+		if err := os.Symlink("k", sym); err != nil {
+			t.Skipf("symlink unsupported: %v", err)
+		}
+		mustFail(t, 2, "keygen", "--id", "x", "--private", k, "--public", sym, "--force")
+		if _, err := os.Stat(k); !os.IsNotExist(err) {
+			t.Fatalf("destination %s must not be created", k)
+		}
+	})
+
+	t.Run("hard-linked existing file alias", func(t *testing.T) {
+		dir := t.TempDir()
+		a := filepath.Join(dir, "a")
+		b := filepath.Join(dir, "b")
+		sentinel := []byte("hardlink-sentinel\n")
+		if err := os.WriteFile(a, sentinel, 0o600); err != nil {
+			t.Fatalf("write a: %v", err)
+		}
+		if err := os.Link(a, b); err != nil {
+			t.Skipf("hard link unsupported: %v", err)
+		}
+		mustFail(t, 2, "keygen", "--id", "x", "--private", a, "--public", b, "--force")
+		got, err := os.ReadFile(a)
+		if err != nil {
+			t.Fatalf("read a: %v", err)
+		}
+		if !bytes.Equal(got, sentinel) {
+			t.Fatalf("hard-linked file mutated: got %q, want %q", got, sentinel)
+		}
+	})
+}
