@@ -1,5 +1,7 @@
 # posta
 
+**Maintenance only.** Standalone feature development is paused. The [Instantia replay drill](https://github.com/WillBeebe/instantia/tree/main/admission) still uses this module. Preserve its public API, pinned versions and fixtures for reproducibility. Limit changes to compatibility, correctness and security fixes.
+
 `posta` is a standalone, experimental Go 1.26 module and CLI for **opt-in local store-and-forward delivery of structured work invitations**, strictly independent of Comlink real-time speech.
 
 It uses only the Go standard library (`crypto/ecdh`, `crypto/ed25519`, `crypto/hkdf`, `crypto/aes`, `crypto/cipher`, `crypto/sha256`, `crypto/rand`) with zero external dependencies and runs completely offline.
