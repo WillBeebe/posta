@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f8f9fc" media="(prefers-color-scheme: light)">
+<title>Posta — Leave a sealed invitation. Keep no transcript.</title>
+<meta name="description" content="Hold a structured work invitation in a local mailbox, encrypted to one recipient, signed by the sender and opened once.">
+<link rel="canonical" href="https://catena.fyi/posta/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://catena.fyi/posta/">
+<meta property="og:title" content="Posta — Leave a sealed invitation. Keep no transcript.">
+<meta property="og:description" content="Hold a structured work invitation in a local mailbox, encrypted to one recipient, signed by the sender and opened once.">
+<meta property="og:image" content="https://catena.fyi/posta/favicon.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="icon" type="image/png" href="./favicon.png" sizes="128x128">
+<link rel="icon" href="./favicon.ico" sizes="any">
+<link rel="stylesheet" href="./style.css">
+<script src="./site.js" defer></script>
+</head>
+<body>
+<div class="site" data-page="lead" data-name="Posta" data-default="delivered" style="--accent-l:#7a5a22;--accent-d:#e3c9a0;--second-l:#2b5fc2;--second-d:#80afff">
+<a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap top">
+<a class="brand" href="#invitation" aria-label="Posta home">
+<svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36" fill="none" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"><rect class="mk-a" x="3.5" y="8" width="29" height="20" rx="2.5"/><path class="mk-b" d="m4.5 10 13.5 10L31.5 10"/></svg>posta</a>
+<nav class="primary" aria-label="Posta">
+  <a href="#invitation">Invitation</a><a href="#inspector">Inspector</a><a href="#guide">Guide</a>
+</nav>
+<nav class="network" aria-label="Ecosystem"><a href="https://catena.fyi/" target="_blank" rel="noopener">Catena ↗</a><a href="https://nexum.fyi/" target="_blank" rel="noopener">Nexum ↗</a><a href="https://comlink.fyi/" target="_blank" rel="noopener">Comlink ↗</a><a href="https://nectere.fyi/" target="_blank" rel="noopener">Nectere ↗</a><a href="https://github.com/WillBeebe/posta" target="_blank" rel="noopener">GitHub ↗</a></nav>
+<a class="action" data-brief href="./agents.md"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="7" y="7" width="11" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V4a2 2 0 0 1 2-2h8a1 1 0 0 1 1 1v1"/></svg>Copy setup brief</a>
+</div></header>
+<div class="wrap shell">
+<div role="status" class="copy-status"></div>
+<textarea id="agent-instructions" class="brief-field" hidden readonly aria-label="Setup brief"># Try Posta locally
+
+Hold a structured work invitation in a local mailbox, encrypted to one recipient, signed by the sender and opened once.
+
+- Source: https://github.com/WillBeebe/posta
+- Collection: https://catena.fyi (Catena, infrastructure for verifiable multi-agent cooperation)
+
+## Get Posta
+
+Use Git and Go 1.26 or newer. Posta uses only the standard library and runs offline.
+
+```sh
+git clone https://github.com/WillBeebe/posta.git
+cd posta
+```
+
+## Run the demo
+
+The demo runs an isolated end-to-end self-test in a temporary directory and prints one `agent-report/v1` object.
+
+```sh
+go run ./cmd/posta demo
+```
+
+## Send an invitation
+
+With test identities for Alice and Bob generated and pinned, seal and deposit a work invitation that expires in 30 minutes.
+
+This step needs test identities for Alice and Bob. Create and pin them first: https://github.com/WillBeebe/posta#2-local-mailbox-cli-workflow
+
+```sh
+go run ./cmd/posta deposit \
+  --mailbox "$WORK/mailbox" \
+  --sender-key "$WORK/alice.priv.json" \
+  --pins "$WORK/pins" \
+  --recipient-id bob \
+  --envelope-id env-work-001 \
+  --work-ref "nexum:task/review-1" \
+  --action review \
+  --summary "Review envelope metadata binding and replay suppression" \
+  --scope "envelope.go,mailbox.go" \
+  --ttl 30m
+```
+
+## Limits
+
+Never publish private keys. Pin sender identities out of band before opening an envelope.
+</textarea>
+<noscript><p>Read the walkthrough below or <a href="./agents.md">open the setup brief</a>. The interactive checks need JavaScript.</p></noscript>
+<main id="main" tabindex="-1">
+<section class="view" id="invitation" aria-label="Invitation">
+  <div class="eyebrow lead">Go library &amp; CLI &nbsp; / &nbsp; Maintenance only</div>
+  <h1 tabindex="-1">Leave a sealed invitation.<br>Keep no transcript.</h1>
+  <p class="deck">Posta holds a structured work invitation in a local mailbox until the recipient opens it. Each envelope is encrypted to one recipient, signed by the sender and opened once. It is separate from Comlink’s live calls.</p>
+  <div class="panel">
+    <div class="bar between">
+      <span><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true"><path d="M5 6v8m2 0h3q5 0 5-5V6"/><circle cx="5" cy="4" r="2"/><circle cx="15" cy="4" r="2"/><circle cx="5" cy="16" r="2"/></svg>Deposit and open once</span>
+      <span class="sub">posta <span class="path">/ deposit · open</span></span>
+    </div>
+    <div class="map" data-active="delivered">
+      <svg class="lines" viewBox="0 0 1000 320" preserveAspectRatio="none" fill="none" stroke="currentColor" aria-hidden="true">
+<g class="branch c-accent" data-branch="seal">
+<path d="M 0 160 C 156 120 185 98 378 58 M 622 58 C 815 18 844 200 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 124 185 94 378 58 M 622 58 C 815 22 844 196 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 128 185 90 378 58 M 622 58 C 815 26 844 192 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 132 185 86 378 58 M 622 58 C 815 30 844 188 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 136 185 82 378 58 M 622 58 C 815 34 844 184 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 140 185 78 378 58 M 622 58 C 815 38 844 180 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 144 185 74 378 58 M 622 58 C 815 42 844 176 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 148 185 70 378 58 M 622 58 C 815 46 844 172 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 152 185 66 378 58 M 622 58 C 815 50 844 168 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 156 185 62 378 58 M 622 58 C 815 54 844 164 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 160 185 58 378 58 M 622 58 C 815 58 844 160 1000 160" stroke-opacity=".82"/>
+<path d="M 0 160 C 156 164 185 54 378 58 M 622 58 C 815 62 844 156 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 168 185 50 378 58 M 622 58 C 815 66 844 152 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 172 185 46 378 58 M 622 58 C 815 70 844 148 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 176 185 42 378 58 M 622 58 C 815 74 844 144 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 180 185 38 378 58 M 622 58 C 815 78 844 140 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 184 185 34 378 58 M 622 58 C 815 82 844 136 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 188 185 30 378 58 M 622 58 C 815 86 844 132 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 192 185 26 378 58 M 622 58 C 815 90 844 128 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 196 185 22 378 58 M 622 58 C 815 94 844 124 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 200 185 18 378 58 M 622 58 C 815 98 844 120 1000 160" stroke-opacity=".28"/>
+</g>
+<g class="branch c-mint" data-branch="deposit">
+<path d="M 0 160 C 156 120 185 200 378 160 M 622 160 C 815 120 844 200 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 124 185 196 378 160 M 622 160 C 815 124 844 196 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 128 185 192 378 160 M 622 160 C 815 128 844 192 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 132 185 188 378 160 M 622 160 C 815 132 844 188 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 136 185 184 378 160 M 622 160 C 815 136 844 184 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 140 185 180 378 160 M 622 160 C 815 140 844 180 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 144 185 176 378 160 M 622 160 C 815 144 844 176 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 148 185 172 378 160 M 622 160 C 815 148 844 172 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 152 185 168 378 160 M 622 160 C 815 152 844 168 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 156 185 164 378 160 M 622 160 C 815 156 844 164 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 160 185 160 378 160 M 622 160 C 815 160 844 160 1000 160" stroke-opacity=".82"/>
+<path d="M 0 160 C 156 164 185 156 378 160 M 622 160 C 815 164 844 156 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 168 185 152 378 160 M 622 160 C 815 168 844 152 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 172 185 148 378 160 M 622 160 C 815 172 844 148 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 176 185 144 378 160 M 622 160 C 815 176 844 144 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 180 185 140 378 160 M 622 160 C 815 180 844 140 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 184 185 136 378 160 M 622 160 C 815 184 844 136 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 188 185 132 378 160 M 622 160 C 815 188 844 132 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 192 185 128 378 160 M 622 160 C 815 192 844 128 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 196 185 124 378 160 M 622 160 C 815 196 844 124 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 200 185 120 378 160 M 622 160 C 815 200 844 120 1000 160" stroke-opacity=".28"/>
+</g>
+<g class="branch c-warm" data-branch="open">
+<path d="M 0 160 C 156 120 185 302 378 262 M 622 262 C 815 222 844 200 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 124 185 298 378 262 M 622 262 C 815 226 844 196 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 128 185 294 378 262 M 622 262 C 815 230 844 192 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 132 185 290 378 262 M 622 262 C 815 234 844 188 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 136 185 286 378 262 M 622 262 C 815 238 844 184 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 140 185 282 378 262 M 622 262 C 815 242 844 180 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 144 185 278 378 262 M 622 262 C 815 246 844 176 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 148 185 274 378 262 M 622 262 C 815 250 844 172 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 152 185 270 378 262 M 622 262 C 815 254 844 168 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 156 185 266 378 262 M 622 262 C 815 258 844 164 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 160 185 262 378 262 M 622 262 C 815 262 844 160 1000 160" stroke-opacity=".82"/>
+<path d="M 0 160 C 156 164 185 258 378 262 M 622 262 C 815 266 844 156 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 168 185 254 378 262 M 622 262 C 815 270 844 152 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 172 185 250 378 262 M 622 262 C 815 274 844 148 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 176 185 246 378 262 M 622 262 C 815 278 844 144 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 180 185 242 378 262 M 622 262 C 815 282 844 140 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 184 185 238 378 262 M 622 262 C 815 286 844 136 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 188 185 234 378 262 M 622 262 C 815 290 844 132 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 192 185 230 378 262 M 622 262 C 815 294 844 128 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 196 185 226 378 262 M 622 262 C 815 298 844 124 1000 160" stroke-opacity=".28"/>
+<path d="M 0 160 C 156 200 185 222 378 262 M 622 262 C 815 302 844 120 1000 160" stroke-opacity=".28"/>
+</g>
+</svg>
+      <a href="#invitation/invite" class="hub start t-accent" data-node="invite">
+        <span class="emblem"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 3h11l6 6v20H8zM19 3v6h6M12 16h9M12 21h9"/></svg></span>
+        <span class="name">Invitation<small>Structured</small></span></a>
+      <div class="checks"><a href="#invitation/seal" data-node="seal" class="t-ok"><svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span>Seal<small>Encrypted · signed</small></span></a><a href="#invitation/deposit" data-node="deposit" class="t-ok"><svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span>Deposit<small>No overwrite</small></span></a><a href="#invitation/open" data-node="open" class="t-warn"><svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="4 4"/><path d="M12 8v5m0 3v.1"/></svg><span>Open<small>Once</small></span></a></div>
+      <a href="#invitation/delivered" class="hub end t-ok" data-node="delivered">
+        <span class="emblem"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="7" width="26" height="18" rx="2"/><path d="m3 9 13 9 13-9"/></svg></span>
+        <span class="name">Delivered<small>Opened once</small></span></a>
+    </div>
+    <div class="outcome between"><div role="status"><p data-caption="invite"><strong>A work invitation, not a conversation.</strong> An invitation carries a work reference, an action, a one-line summary, a scope and a time to live.</p><p data-caption="seal"><strong>Encrypt to one recipient, then sign.</strong> Each envelope uses a fresh X25519 key, HKDF-SHA256 and AES-256-GCM. The sender signs the result with Ed25519.</p><p data-caption="deposit"><strong>The mailbox never overwrites.</strong> Envelopes are staged, synced and published by hard link. An existing envelope ID is refused.</p><p data-caption="open"><strong>A second open is refused.</strong> A successful open writes a replay marker with the envelope ID and digest, never the payload.</p><p data-caption="delivered" class="is-default"><strong>Delivered once, with nothing retained.</strong> The recipient has the invitation. The mailbox keeps an envelope ID, a digest and timestamps.</p></div>
+      <a class="more inspect-link" href="#inspector/delivered">Inspect evidence →</a>
+    </div>
+  </div>
+  <div class="foot between"><a href="https://github.com/WillBeebe/posta" target="_blank" rel="noopener">View the Go source ↗</a><a href="#guide">Run it locally →</a></div>
+  <div class="features"><div><h3>Sealed for one reader</h3><p>A fresh key agreement per envelope, authenticated encryption and a sender signature checked before decryption.</p></div><div><h3>Opened once</h3><p>Replay markers persist across reopens. A second open of the same envelope is refused.</p></div><div><h3>No speech, by construction</h3><p>Structured fields only, a 16 KiB cap and a refusal of transcript-like keys. Posta cannot become a chat log.</p></div></div>
+</section>
+
+<section class="view" id="inspector" aria-label="Inspector">
+  <h1 tabindex="-1">Inspect the invitation.</h1>
+  <p class="deck">See what an envelope binds, what the mailbox keeps and what an observer on the disk can still read.</p>
+  <div class="panel">
+    <div class="bar between"><span class="eyebrow">Deposit and open once</span><span class="sub">Example records · local mailbox</span></div>
+    <div class="split">
+      <nav class="timeline interactive" aria-label="Evidence records"><a href="#inspector/invite" data-step="invite"><i></i><span>Invitation<small>Structured</small></span></a><a href="#inspector/seal" data-step="seal"><i></i><span>Seal<small>Encrypted · signed</small></span></a><a href="#inspector/deposit" data-step="deposit"><i></i><span>Deposit<small>No overwrite</small></span></a><a href="#inspector/open" data-step="open"><i></i><span>Open<small>Once</small></span></a><a href="#inspector/delivered" data-step="delivered"><i></i><span>Delivered<small>Opened once</small></span></a></nav>
+      <div class="reading">
+        <div aria-live="polite">
+        <article data-record="invite" class="t-accent">
+          <div class="between"><span class="eyebrow">Record 01 / 05</span>
+            <span class="status">Structured</span></div>
+          <h2>A work invitation, not a conversation</h2><p>Payloads are capped at 16 KiB. Posta rejects multi-line summaries and transcript-like keys such as <code>transcript</code>, <code>chat_history</code> and <code>messages</code>.</p>
+          <dl><dt>Command</dt><dd>posta deposit --work-ref …</dd><dt>Payload cap</dt><dd>16 KiB</dd></dl>
+          
+          <div class="artifact" data-size="19" data-digest="5610726e6b7e8dd41e6822fa6579cb5210dea0bdc17754a08b891d3ca9a0c762">
+            <label for="bytes-posta-invite">Output · work reference</label>
+            <textarea id="bytes-posta-invite" rows="1" spellcheck="false" maxlength="2048">nexum:task/review-1</textarea>
+            <div class="hash">SHA-256 · 19 bytes <code>5610726e6b7e8dd41e6822fa6579cb5210dea0bdc17754a08b891d3ca9a0c762</code></div>
+            <div class="check actions interactive">
+              <button class="small" type="button" data-check>Check bytes</button>
+              <button class="plain" type="button" data-reset>Reset</button>
+              <span role="status"></span>
+            </div>
+          </div>
+        </article>
+        <article data-record="seal" class="t-ok">
+          <div class="between"><span class="eyebrow">Record 02 / 05</span>
+            <span class="status">Encrypted · signed</span></div>
+          <h2>Encrypt to one recipient, then sign</h2><p>The signature is verified before decryption, against a separately pinned sender identity. The envelope ID, sender, recipient, creation time and expiry are bound into both the encryption and the signature.</p>
+          <dl><dt>Go API</dt><dd>posta.Seal</dd><dt>Sender key</dt><dd>Pinned separately</dd></dl>
+          
+        </article>
+        <article data-record="deposit" class="t-ok">
+          <div class="between"><span class="eyebrow">Record 03 / 05</span>
+            <span class="status">No overwrite</span></div>
+          <h2>The mailbox never overwrites</h2><p>Delivery uses a local directory. There is no network transport or relay. Envelope headers are stored as plain JSON, so any process that can read the directory can see who sent what to whom, and when.</p>
+          <dl><dt>Go API</dt><dd>Mailbox.Deposit</dd><dt>Existing envelope</dt><dd>ErrAlreadyExists</dd></dl>
+          
+        </article>
+        <article data-record="open" class="t-warn">
+          <div class="between"><span class="eyebrow">Record 04 / 05</span>
+            <span class="status">Once</span></div>
+          <h2>A second open is refused</h2><p>Failed opens write no marker, so a wrong recipient or a tampered envelope cannot poison a legitimate delivery. Running <code>open</code> again exits non-zero.</p>
+          <dl><dt>Command</dt><dd>posta open</dd><dt>Second open</dt><dd>posta: replay suppressed</dd></dl>
+          
+        </article>
+        <article data-record="delivered" class="t-ok">
+          <div class="between"><span class="eyebrow">Record 05 / 05</span>
+            <span class="status">Opened once</span></div>
+          <h2>Delivered once, with nothing retained</h2><p>Posta stays separate from Comlink’s real-time calls. Comlink handles live coordination. Posta is an opt-in, asynchronous handoff queue that holds no speech.</p>
+          <dl><dt>Replay marker</dt><dd>id · digest · timestamps</dd><dt>Plaintext kept</dt><dd>None</dd></dl>
+          
+        </article></div>
+        <p class="hint byte-help">Your browser checks the size and SHA-256 digest of the example bytes locally. Run the CLI to seal and open a real envelope.</p>
+        <div class="between actions interactive"><a class="see-node" href="#invitation">← View in invitation</a><a class="more next" href="#inspector/deposit">Next record →</a></div>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><details><summary>Is Posta still developed?</summary><p>Maintenance only. Standalone feature development is paused. The Instantia replay drill still uses this module, so its public API, pinned versions and fixtures are preserved.</p></details><details><summary>How is this different from Comlink?</summary><p>Comlink carries live, encrypted calls and keeps no inbox. Posta is an opt-in local mailbox for structured work invitations. It is strictly independent of Comlink’s real-time speech.</p></details><details><summary>What can someone with disk access see?</summary><p>Envelope headers are plaintext: sender, recipient, creation and expiry times and file sizes. Payloads stay encrypted. Sender signatures are non-repudiable, which suits auditable invitations and not deniable messaging.</p></details><details><summary>What are the limits?</summary><p>Local filesystem only. Keys are pinned once with no rotation or revocation. Replay markers are never garbage-collected. Expiry depends on the local clock, and the cryptography is classical only.</p></details></div>
+</section>
+
+<section class="view" id="guide" aria-label="Guide">
+  <div class="opening">
+    <div>
+      <div class="eyebrow">Posta &nbsp; / &nbsp; Quick start</div>
+      <h1 tabindex="-1">Your first<br><em>invitation.</em></h1>
+      <p class="deck">Run the offline demo. Then send one sealed invitation between two test identities and open it once.</p>
+    </div>
+    <svg viewBox="0 0 512 320" aria-hidden="true" class="engraving" fill="none" stroke="currentColor" stroke-width="1">
+<g class="e-a">
+<rect x="66.0" y="44.0" width="380.0" height="232.0" rx="6"/>
+<rect x="73.4" y="48.6" width="365.2" height="222.8" rx="6"/>
+<rect x="80.8" y="53.2" width="350.4" height="213.6" rx="6"/>
+<rect x="88.2" y="57.8" width="335.6" height="204.5" rx="6"/>
+<rect x="95.6" y="62.4" width="320.8" height="195.3" rx="6"/>
+<rect x="103.0" y="66.9" width="306.0" height="186.1" rx="6"/>
+<rect x="110.4" y="71.5" width="291.2" height="176.9" rx="6"/>
+<rect x="117.8" y="76.1" width="276.4" height="167.8" rx="6"/>
+<rect x="125.2" y="80.7" width="261.6" height="158.6" rx="6"/>
+<rect x="132.6" y="85.3" width="246.8" height="149.4" rx="6"/>
+<rect x="140.0" y="89.9" width="232.0" height="140.2" rx="6"/>
+<rect x="147.4" y="94.5" width="217.2" height="131.1" rx="6"/>
+<rect x="154.8" y="99.1" width="202.4" height="121.9" rx="6"/>
+<rect x="162.2" y="103.6" width="187.6" height="112.7" rx="6"/>
+<rect x="169.6" y="108.2" width="172.8" height="103.5" rx="6"/>
+</g>
+<g class="e-b">
+<path d="M66.0 50.0L256 186.0L446.0 50.0"/>
+<path d="M73.4 54.6L256 182.3L438.6 54.6"/>
+<path d="M80.8 59.2L256 178.6L431.2 59.2"/>
+<path d="M88.2 63.8L256 174.9L423.8 63.8"/>
+<path d="M95.6 68.4L256 171.2L416.4 68.4"/>
+<path d="M103.0 72.9L256 167.5L409.0 72.9"/>
+<path d="M110.4 77.5L256 163.8L401.6 77.5"/>
+<path d="M117.8 82.1L256 160.1L394.2 82.1"/>
+<path d="M125.2 86.7L256 156.4L386.8 86.7"/>
+<path d="M132.6 91.3L256 152.7L379.4 91.3"/>
+<path d="M140.0 95.9L256 149.0L372.0 95.9"/>
+<path d="M147.4 100.5L256 145.3L364.6 100.5"/>
+<path d="M154.8 105.1L256 141.6L357.2 105.1"/>
+<path d="M162.2 109.6L256 137.9L349.8 109.6"/>
+<path d="M169.6 114.2L256 134.2L342.4 114.2"/>
+</g>
+</svg>
+  </div>
+  <div class="folio between"><h2>Run it locally</h2><span class="eyebrow interactive folio-step">Step 01 of 03</span></div>
+  <nav class="chapters interactive" aria-label="Getting started"><a href="#guide/start"><i>01</i>Get Posta</a><a href="#guide/demo"><i>02</i>Run the demo</a><a href="#guide/send"><i>03</i>Send an invitation</a></nav>
+  <div class="chapters-body"><article data-chapter="start"><p>Use Git and Go 1.26 or newer. Posta uses only the standard library and runs offline.</p><div class="commands"><pre><code>git clone https://github.com/WillBeebe/posta.git
+cd posta</code></pre><button class="small interactive" type="button" data-copy>Copy commands</button></div><a class="more interactive" href="#guide/demo">Run the demo →</a></article><article data-chapter="demo"><p>The demo runs an isolated end-to-end self-test in a temporary directory and prints one <code>agent-report/v1</code> object.</p><div class="commands"><pre><code>go run ./cmd/posta demo</code></pre><button class="small interactive" type="button" data-copy>Copy commands</button></div><a class="more interactive" href="#guide/send">Send an invitation →</a></article><article data-chapter="send"><p>With test identities for Alice and Bob generated and pinned, seal and deposit a work invitation that expires in 30 minutes. <a href="https://github.com/WillBeebe/posta#2-local-mailbox-cli-workflow" target="_blank" rel="noopener">Create the identities first ↗</a></p><div class="commands"><pre><code>go run ./cmd/posta deposit \
+  --mailbox &quot;$WORK/mailbox&quot; \
+  --sender-key &quot;$WORK/alice.priv.json&quot; \
+  --pins &quot;$WORK/pins&quot; \
+  --recipient-id bob \
+  --envelope-id env-work-001 \
+  --work-ref &quot;nexum:task/review-1&quot; \
+  --action review \
+  --summary &quot;Review envelope metadata binding and replay suppression&quot; \
+  --scope &quot;envelope.go,mailbox.go&quot; \
+  --ttl 30m</code></pre><button class="small interactive" type="button" data-copy>Copy commands</button></div><a class="more" href="#inspector/seal">Inspect the invitation →</a></article></div>
+  <div class="foot between"><span>Go 1.26+ · maintenance only</span><a href="https://github.com/WillBeebe/posta" target="_blank" rel="noopener">Read the README ↗</a></div>
+  <div class="notes"><details><summary>How do I create and pin identities?</summary><p>Generate a key pair for each party and pin each public identity separately. A conflicting key for an already-pinned ID is rejected.</p><div class="commands"><pre><code>WORK=&quot;$(mktemp -d)&quot;
+go run ./cmd/posta keygen --id alice --private &quot;$WORK/alice.priv.json&quot; --public &quot;$WORK/alice.pub.json&quot;
+go run ./cmd/posta keygen --id bob   --private &quot;$WORK/bob.priv.json&quot;   --public &quot;$WORK/bob.pub.json&quot;
+go run ./cmd/posta pin --pins &quot;$WORK/pins&quot; --public &quot;$WORK/alice.pub.json&quot;
+go run ./cmd/posta pin --pins &quot;$WORK/pins&quot; --public &quot;$WORK/bob.pub.json&quot;</code></pre><button class="small interactive" type="button" data-copy>Copy</button></div></details><details><summary>How does Bob open it?</summary><p>Bob opens the envelope with his private key and the pinned sender identity. Running the command again is refused.</p><div class="commands"><pre><code>go run ./cmd/posta open \
+  --mailbox &quot;$WORK/mailbox&quot; \
+  --envelope env-work-001 \
+  --recipient-key &quot;$WORK/bob.priv.json&quot; \
+  --pins &quot;$WORK/pins&quot;</code></pre><button class="small interactive" type="button" data-copy>Copy</button></div></details></div>
+</section>
+</main>
+<footer class="between"><nav class="network" aria-label="Resources"><a href="https://catena.fyi/" target="_blank" rel="noopener">Catena ↗</a><a href="https://nexum.fyi/" target="_blank" rel="noopener">Nexum ↗</a><a href="https://comlink.fyi/" target="_blank" rel="noopener">Comlink ↗</a><a href="https://nectere.fyi/" target="_blank" rel="noopener">Nectere ↗</a><a href="https://github.com/WillBeebe/posta" target="_blank" rel="noopener">GitHub ↗</a><a href="./agents.md">agents.md</a></nav><span>Maintenance only · local mailbox</span></footer>
+</div>
+</div>
+</body>
+</html>
