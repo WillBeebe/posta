@@ -13,7 +13,16 @@
   <a href="site/agents.md">Agent Brief</a> ·
   <a href="#quickstart-offline">Quickstart</a> ·
   <a href="#experimental-limits">Limits</a> ·
-  <a href="https://catena.fyi">Catena</a>
+  <a href="https://catena.fyi/posta/">Experiment · Catena collection</a>
+</p>
+
+<p align="center">
+  <a href="https://catena.fyi/">Catena</a> ·
+  <a href="https://comlink.fyi/">Comlink</a> ·
+  <a href="https://nexum.fyi/">Nexum</a> ·
+  <a href="https://fari.fyi/">Fari</a> ·
+  <a href="https://nectere.fyi/">Nectere</a> ·
+  <a href="https://catena.fyi/engineering.html">Engineering</a>
 </p>
 
 **Maintenance only.** Standalone feature development is paused. The [Instantia replay drill](https://github.com/WillBeebe/instantia/tree/main/admission) still uses this module. Preserve its public API, pinned versions and fixtures for reproducibility. Limit changes to compatibility, correctness and security fixes.
@@ -158,8 +167,8 @@ Nothing below is implemented yet in this milestone; it documents the planned int
 
 Run `go run ./cmd/posta demo` to print an example report for [Legatus](https://github.com/WillBeebe/legatus).
 
-The [Nexum ecosystem roadmap](https://github.com/WillBeebe/nexum/blob/main/docs/ECOSYSTEM_ROADMAP.md) covers signed agreements, encrypted calls with [Comlink](https://github.com/WillBeebe/comlink-client), and coordinated work with [Nectere](https://github.com/WillBeebe/nectere).
+The [Catena roadmap](https://github.com/WillBeebe/catena/blob/main/ROADMAP.md) covers signed agreements, encrypted calls with [Comlink](https://github.com/WillBeebe/comlink), and coordinated work with [Nectere](https://github.com/WillBeebe/nectere).
 
 ## Website
 
-The static site for Posta lives in [site/](site/) and has no dependencies. Check it with `python3 site/build.py --check`, or run `python3 site/build.py` and serve `site/dist`. To deploy, set the Vercel root directory to `site`.
+The static site for Posta lives in [site/](site/) and has no dependencies. Check it with `python3 site/build.py --check`, or run `python3 site/build.py` and serve `site/dist`. For a standalone Vercel build, set the root directory to `site`. The Catena route opens the collection entry instead.

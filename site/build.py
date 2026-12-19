@@ -76,11 +76,17 @@ def check_page(root: Path, page: str, sync: bool) -> list[str]:
         sitemap = (root / "sitemap.xml").read_text(encoding="utf-8")
         if f'<meta property="og:url" content="{url}">' not in source:
             problems.append(f"{label}: og:url differs from the canonical link")
-        for loc in (url, url + "agents.md"):
-            if f"<loc>{loc}</loc>" not in sitemap:
-                problems.append(f"sitemap.xml: missing {loc}")
-        if page == "." and f"Sitemap: {url}sitemap.xml" not in (root / "robots.txt").read_text(encoding="utf-8"):
-            problems.append(f"robots.txt: the sitemap line does not start with {url}")
+        # Catena redirects these routes. Assets and setup briefs ship only with
+        # the standalone build, never under the redirect on catena.fyi.
+        base = "https://catena.fyi/posta/"
+        if url != (base if page == "." else f"{base}{page}/"):
+            problems.append(f"{label}: expected the public Catena route")
+        if page == ".":
+            expected = {base if p == "." else f"{base}{p}/" for p in PAGES}
+            if set(re.findall(r"<loc>(.*?)</loc>", sitemap)) != expected:
+                problems.append("sitemap.xml: expected only public Catena routes")
+            if "Sitemap:" in (root / "robots.txt").read_text(encoding="utf-8"):
+                problems.append("robots.txt: Catena does not serve this standalone sitemap")
     return problems
 
 
