@@ -47,4 +47,16 @@ var (
 
 	// ErrReplay indicates the envelope (by ID or digest) was already opened and suppressed.
 	ErrReplay = errors.New("posta: replay suppressed")
+
+	// ErrUnknownProfile indicates Constraints["profile"] is missing or uses an unsupported profile version.
+	ErrUnknownProfile = errors.New("posta: unknown workflow profile")
+
+	// ErrInvalidProfile indicates a workflow profile invitation failed required/forbidden field or binding checks.
+	ErrInvalidProfile = errors.New("posta: invalid workflow profile")
+
+	// ErrInvalidDescriptor indicates a malformed, expired, mismatched, or unverified TransferDescriptor.
+	ErrInvalidDescriptor = errors.New("posta: invalid transfer descriptor")
+
+	// ErrInvalidReceipt indicates a malformed, mismatched, or unverified DepositReceipt.
+	ErrInvalidReceipt = errors.New("posta: invalid deposit receipt")
 )

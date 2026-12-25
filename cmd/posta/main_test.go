@@ -486,3 +486,255 @@ func TestCLIKeygenRejectsIdenticalOrAliasedDestinations(t *testing.T) {
 		}
 	})
 }
+
+func TestCLIStage1VerifyProfileDescriptorAndReceipt(t *testing.T) {
+	dir := t.TempDir()
+	pinsDir := filepath.Join(dir, "pins")
+	mbDir := filepath.Join(dir, "mailbox")
+
+	alicePriv := filepath.Join(dir, "alice.priv.json")
+	alicePub := filepath.Join(dir, "alice.pub.json")
+	bobPriv := filepath.Join(dir, "bob.priv.json")
+	bobPub := filepath.Join(dir, "bob.pub.json")
+	dropPriv := filepath.Join(dir, "drop.priv.json")
+	dropPub := filepath.Join(dir, "drop.pub.json")
+
+	mustRun := func(args ...string) string {
+		t.Helper()
+		var out, errBuf bytes.Buffer
+		code := run(args, &out, &errBuf)
+		if code != 0 {
+			t.Fatalf("run(%v) exit=%d stderr=%s", args, code, errBuf.String())
+		}
+		return out.String()
+	}
+	mustFail := func(wantCode int, args ...string) string {
+		t.Helper()
+		var out, errBuf bytes.Buffer
+		code := run(args, &out, &errBuf)
+		if code != wantCode {
+			t.Fatalf("run(%v) exit=%d, want %d (stdout=%s stderr=%s)", args, code, wantCode, out.String(), errBuf.String())
+		}
+		return errBuf.String()
+	}
+
+	mustRun("keygen", "--id", "alice", "--private", alicePriv, "--public", alicePub)
+	mustRun("keygen", "--id", "bob", "--private", bobPriv, "--public", bobPub)
+	mustRun("keygen", "--id", "drop-host", "--private", dropPriv, "--public", dropPub)
+	mustRun("pin", "--pins", pinsDir, "--public", alicePub)
+	mustRun("pin", "--pins", pinsDir, "--public", bobPub)
+	mustRun("pin", "--pins", pinsDir, "--public", dropPub)
+
+	// 1. Profiled deposit succeeds; unknown profile version rejected cleanly.
+	mustFail(1,
+		"deposit",
+		"--mailbox", mbDir,
+		"--sender-key", alicePriv,
+		"--pins", pinsDir,
+		"--recipient-id", "bob",
+		"--work-ref", "posta:contact/bob",
+		"--action", "review",
+		"--summary", "Unknown profile must fail",
+		"--profile", "contact.v99",
+	)
+	mustFail(2,
+		"deposit",
+		"--mailbox", mbDir,
+		"--sender-key", alicePriv,
+		"--pins", pinsDir,
+		"--recipient-id", "bob",
+		"--work-ref", "posta:contact/bob",
+		"--action", "review",
+		"--summary", "Conflicting profile flags",
+		"--profile", "contact.v1",
+		"--constraint", "profile=recheck.v1",
+	)
+
+	mustRun(
+		"deposit",
+		"--mailbox", mbDir,
+		"--sender-key", alicePriv,
+		"--pins", pinsDir,
+		"--recipient-id", "bob",
+		"--envelope-id", "env-stage1-001",
+		"--work-ref", "posta:contact/bob",
+		"--action", "review",
+		"--summary", "Stage 1 profiled contact invitation",
+		"--profile", "contact.v1",
+		"--constraint", "contact=bob",
+		"--constraint", "purpose=Coordinate offline verification",
+		"--ttl", "30m",
+	)
+	envFile := filepath.Join(mbDir, "inbox", "env-stage1-001.posta.json")
+
+	// 2. Public verify works via both mailbox and file without mutating replay state.
+	verifyOut := mustRun(
+		"verify",
+		"--mailbox", mbDir,
+		"--envelope", "env-stage1-001",
+		"--pins", pinsDir,
+		"--recipient-id", "bob",
+	)
+	if !strings.Contains(verifyOut, `"verified": true`) {
+		t.Fatalf("unexpected verify output: %s", verifyOut)
+	}
+	verifyMixedOut := mustRun(
+		"verify",
+		"--envelope-file", envFile,
+		"--sender-pub", alicePub,
+		"--pins", pinsDir,
+		"--recipient-id", "bob",
+	)
+	if !strings.Contains(verifyMixedOut, `"verified": true`) {
+		t.Fatalf("unexpected mixed verify output: %s", verifyMixedOut)
+	}
+	listBefore := mustRun("list", "--mailbox", mbDir)
+	if !strings.Contains(listBefore, `"opened": false`) {
+		t.Fatalf("verify mutated opened state: %s", listBefore)
+	}
+
+	// Wrong recipient fails verify.
+	mustFail(1,
+		"verify",
+		"--envelope-file", envFile,
+		"--pins", pinsDir,
+		"--recipient-id", "drop-host",
+	)
+	mustFail(2,
+		"verify",
+		"--envelope-file", envFile,
+		"--mailbox", mbDir,
+		"--envelope", "env-stage1-001",
+		"--pins", pinsDir,
+		"--recipient-id", "bob",
+	)
+
+	// 3. Descriptor create + verify (with exact serialized file check).
+	descPath := filepath.Join(dir, "env.desc.json")
+	mustRun(
+		"descriptor", "create",
+		"--envelope-file", envFile,
+		"--sender-key", alicePriv,
+		"--out", descPath,
+	)
+	// No-overwrite unless --force.
+	mustFail(1,
+		"descriptor", "create",
+		"--envelope-file", envFile,
+		"--sender-key", alicePriv,
+		"--out", descPath,
+	)
+	descVerifyOut := mustRun(
+		"descriptor", "verify",
+		"--descriptor", descPath,
+		"--pins", pinsDir,
+		"--recipient-id", "bob",
+		"--envelope-file", envFile,
+	)
+	if !strings.Contains(descVerifyOut, `"bytes_verified": true`) {
+		t.Fatalf("unexpected descriptor verify output: %s", descVerifyOut)
+	}
+	// Exceeding max-bytes fails verification.
+	mustFail(1,
+		"descriptor", "verify",
+		"--descriptor", descPath,
+		"--pins", pinsDir,
+		"--recipient-id", "bob",
+		"--max-bytes", "10",
+	)
+
+	// 4. Receipt create + verify for both staged_drop_host and deposited_recipient.
+	dropRcptPath := filepath.Join(dir, "drop.receipt.json")
+	mustRun(
+		"receipt", "create",
+		"--envelope-file", envFile,
+		"--signer-key", dropPriv,
+		"--stage", "staged_drop_host",
+		"--out", dropRcptPath,
+	)
+	dropVerifyOut := mustRun(
+		"receipt", "verify",
+		"--receipt", dropRcptPath,
+		"--pins", pinsDir,
+		"--sender-id", "alice",
+		"--recipient-id", "bob",
+		"--envelope-file", envFile,
+	)
+	if !strings.Contains(dropVerifyOut, `"envelope_matched": true`) || !strings.Contains(dropVerifyOut, `"stage": "staged_drop_host"`) {
+		t.Fatalf("unexpected drop receipt verify output: %s", dropVerifyOut)
+	}
+
+	// Drop host cannot issue deposited_recipient receipt.
+	mustFail(1,
+		"receipt", "create",
+		"--envelope-file", envFile,
+		"--signer-key", dropPriv,
+		"--stage", "deposited_recipient",
+	)
+
+	bobRcptPath := filepath.Join(dir, "bob.receipt.json")
+	mustRun(
+		"receipt", "create",
+		"--mailbox", mbDir,
+		"--envelope", "env-stage1-001",
+		"--signer-key", bobPriv,
+		"--stage", "deposited_recipient",
+		"--out", bobRcptPath,
+	)
+	bobVerifyOut := mustRun(
+		"receipt", "verify",
+		"--receipt", bobRcptPath,
+		"--pins", pinsDir,
+		"--sender-id", "alice",
+		"--recipient-id", "bob",
+		"--envelope-file", envFile,
+	)
+	if !strings.Contains(bobVerifyOut, `"stage": "deposited_recipient"`) {
+		t.Fatalf("unexpected bob receipt verify output: %s", bobVerifyOut)
+	}
+
+	// 5. Open with --require-profile succeeds on profiled envelope; unprofiled still opens without --require-profile.
+	openOut := mustRun(
+		"open",
+		"--mailbox", mbDir,
+		"--envelope", "env-stage1-001",
+		"--recipient-key", bobPriv,
+		"--pins", pinsDir,
+		"--require-profile",
+	)
+	if !strings.Contains(openOut, `"profile": "contact.v1"`) {
+		t.Fatalf("unexpected profiled open output: %s", openOut)
+	}
+
+	// Unprofiled v1 invitation remains readable when --require-profile is omitted, rejected when --require-profile is set.
+	mustRun(
+		"deposit",
+		"--mailbox", mbDir,
+		"--sender-key", alicePriv,
+		"--pins", pinsDir,
+		"--recipient-id", "bob",
+		"--envelope-id", "env-unprofiled-002",
+		"--work-ref", "nexum:task/legacy-check",
+		"--action", "review",
+		"--summary", "Legacy unprofiled invitation",
+	)
+	mustFail(1,
+		"open",
+		"--mailbox", mbDir,
+		"--envelope", "env-unprofiled-002",
+		"--recipient-key", bobPriv,
+		"--pins", pinsDir,
+		"--require-profile",
+	)
+	// Rejected --require-profile did NOT consume replay state, so manual open succeeds!
+	legacyOpenOut := mustRun(
+		"open",
+		"--mailbox", mbDir,
+		"--envelope", "env-unprofiled-002",
+		"--recipient-key", bobPriv,
+		"--pins", pinsDir,
+	)
+	if !strings.Contains(legacyOpenOut, `"work_ref": "nexum:task/legacy-check"`) {
+		t.Fatalf("unexpected legacy open output: %s", legacyOpenOut)
+	}
+}

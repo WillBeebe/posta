@@ -51,8 +51,10 @@ var forbiddenTranscriptTokens = []string{
 	"utterance",
 }
 
-// Invitation is a strictly structured, opt-in work invitation payload.
-// Posta intentionally disallows conversation transcripts and free-form Comlink speech logs.
+// Invitation is a strictly structured, opt-in work invitation payload (frozen
+// posta/invitation/v1 contract). Posta intentionally disallows conversation
+// transcripts and free-form Comlink speech logs. Workflow routing uses
+// allowlisted versioned tags in Constraints["profile"] rather than new top-level fields.
 type Invitation struct {
 	Schema          string            `json:"schema"`
 	InvitationID    string            `json:"invitation_id"`
@@ -206,6 +208,20 @@ func validateSHA256Digest(v string) error {
 	}
 	if _, err := hex.DecodeString(hexPart); err != nil {
 		return fmt.Errorf("invalid hex digest: %v", err)
+	}
+	return nil
+}
+
+func validateCanonicalSHA256Digest(v string) error {
+	if err := validateSHA256Digest(v); err != nil {
+		return err
+	}
+	hexPart := strings.TrimPrefix(v, "sha256:")
+	for i := 0; i < len(hexPart); i++ {
+		c := hexPart[i]
+		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
+			return fmt.Errorf("sha256 hex digest must be lowercase")
+		}
 	}
 	return nil
 }

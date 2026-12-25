@@ -26,6 +26,10 @@ const (
 	// DefaultMaxClockSkew allows small clock drift on CreatedAt while still
 	// rejecting envelopes stamped unreasonably far into the future.
 	DefaultMaxClockSkew = 5 * time.Minute
+
+	// MaxEnvelopeBytes bounds serialized envelope JSON bytes before parsing in
+	// bounded admission paths.
+	MaxEnvelopeBytes = 64 * 1024
 )
 
 // Envelope is a self-contained, encrypted, sender-signed store-and-forward unit.
@@ -211,44 +215,44 @@ func Seal(sender *PrivateIdentity, recipient PublicIdentity, inv Invitation, opt
 	return env, nil
 }
 
-// Open verifies the envelope's sender signature (against pinnedSender), checks recipient
-// binding and expiry, decrypts the AES-256-GCM payload using recipient's X25519 key,
-// and validates the structured work invitation.
-func Open(env *Envelope, recipient *PrivateIdentity, pinnedSender PublicIdentity, opts OpenOptions) (*OpenedInvitation, error) {
-	if err := recipient.Validate(); err != nil {
-		return nil, fmt.Errorf("recipient: %w", err)
+// Verify checks envelope structure, sender identity and Ed25519 signature (against pinnedSender),
+// recipient identity binding (against recipientPub), and the bound creation/expiry time window
+// without decrypting the payload or mutating any mailbox replay state.
+func Verify(env *Envelope, recipientPub, pinnedSender PublicIdentity, opts OpenOptions) error {
+	if err := recipientPub.Validate(); err != nil {
+		return fmt.Errorf("recipient: %w", err)
 	}
 	if err := pinnedSender.Validate(); err != nil {
-		return nil, fmt.Errorf("pinned sender: %w", err)
+		return fmt.Errorf("pinned sender: %w", err)
 	}
 
 	parsed, err := parseEnvelope(env)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	// Verify pinned sender binding before signature verification.
 	if env.SenderID != pinnedSender.ID ||
 		subtle.ConstantTimeCompare([]byte(env.SenderFingerprint), []byte(pinnedSender.Fingerprint)) != 1 {
-		return nil, fmt.Errorf("%w: envelope sender %q (%s) does not match pinned %q (%s)",
+		return fmt.Errorf("%w: envelope sender %q (%s) does not match pinned %q (%s)",
 			ErrSenderMismatch, env.SenderID, env.SenderFingerprint, pinnedSender.ID, pinnedSender.Fingerprint)
 	}
 
 	// Verify Ed25519 sender signature over canonical metadata + nonce + ciphertext FIRST.
 	senderEdPub, err := pinnedSender.Ed25519PublicKey()
 	if err != nil {
-		return nil, err
+		return err
 	}
 	sigInput := buildSignatureInput(parsed.aad, parsed.nonce, parsed.ciphertext)
 	if !ed25519.Verify(senderEdPub, sigInput, parsed.signature) {
-		return nil, ErrInvalidSignature
+		return ErrInvalidSignature
 	}
 
-	// Verify intended recipient matches our private identity.
-	if env.RecipientID != recipient.ID ||
-		subtle.ConstantTimeCompare([]byte(env.RecipientFingerprint), []byte(recipient.Public.Fingerprint)) != 1 {
-		return nil, fmt.Errorf("%w: envelope addressed to %q, opened by %q",
-			ErrWrongRecipient, env.RecipientID, recipient.ID)
+	// Verify intended recipient matches recipientPub.
+	if env.RecipientID != recipientPub.ID ||
+		subtle.ConstantTimeCompare([]byte(env.RecipientFingerprint), []byte(recipientPub.Fingerprint)) != 1 {
+		return fmt.Errorf("%w: envelope addressed to %q, verified for %q",
+			ErrWrongRecipient, env.RecipientID, recipientPub.ID)
 	}
 
 	// Enforce bound creation and expiry timestamps.
@@ -261,10 +265,28 @@ func Open(env *Envelope, recipient *PrivateIdentity, pinnedSender PublicIdentity
 		skew = DefaultMaxClockSkew
 	}
 	if parsed.createdAt.After(now.Add(skew)) {
-		return nil, fmt.Errorf("%w: created_at %s is beyond clock skew", ErrNotYetValid, env.CreatedAt)
+		return fmt.Errorf("%w: created_at %s is beyond clock skew", ErrNotYetValid, env.CreatedAt)
 	}
 	if !now.Before(parsed.expiresAt) {
-		return nil, fmt.Errorf("%w: expired at %s", ErrExpired, env.ExpiresAt)
+		return fmt.Errorf("%w: expired at %s", ErrExpired, env.ExpiresAt)
+	}
+
+	return nil
+}
+
+// Open verifies the envelope's sender signature (against pinnedSender), checks recipient
+// binding and expiry by delegating to Verify, decrypts the AES-256-GCM payload using
+// recipient's X25519 key, and validates the structured work invitation.
+func Open(env *Envelope, recipient *PrivateIdentity, pinnedSender PublicIdentity, opts OpenOptions) (*OpenedInvitation, error) {
+	if err := recipient.Validate(); err != nil {
+		return nil, fmt.Errorf("recipient: %w", err)
+	}
+	if err := Verify(env, recipient.Public, pinnedSender, opts); err != nil {
+		return nil, err
+	}
+	parsed, err := parseEnvelope(env)
+	if err != nil {
+		return nil, err
 	}
 
 	// Perform X25519 ECDH, HKDF-SHA256 derivation, and AES-256-GCM authenticated decryption.
@@ -354,6 +376,29 @@ func MarshalEnvelope(env *Envelope) ([]byte, error) {
 		return nil, fmt.Errorf("posta: marshal envelope: %w", err)
 	}
 	return append(data, '\n'), nil
+}
+
+// BytesSHA256 computes the canonical lowercase sha256:<hex> digest of raw serialized bytes.
+// For serialized envelope files, this differs from Envelope.Digest(), which hashes the
+// canonical cryptographic transcript rather than JSON formatting.
+func BytesSHA256(data []byte) string {
+	sum := sha256.Sum256(data)
+	return "sha256:" + hex.EncodeToString(sum[:])
+}
+
+// UnmarshalEnvelopeBounded enforces a byte-size limit before decoding and structurally
+// validating an Envelope JSON document. When maxBytes <= 0, MaxEnvelopeBytes is used.
+func UnmarshalEnvelopeBounded(data []byte, maxBytes int) (*Envelope, error) {
+	if maxBytes <= 0 {
+		maxBytes = MaxEnvelopeBytes
+	}
+	if len(data) == 0 {
+		return nil, fmt.Errorf("%w: empty envelope payload", ErrInvalidEnvelope)
+	}
+	if len(data) > maxBytes {
+		return nil, fmt.Errorf("%w: envelope payload (%d bytes) exceeds limit (%d bytes)", ErrInvalidEnvelope, len(data), maxBytes)
+	}
+	return UnmarshalEnvelope(data)
 }
 
 // UnmarshalEnvelope strictly decodes and structurally validates an Envelope JSON document.
