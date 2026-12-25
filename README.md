@@ -13,7 +13,7 @@
   <a href="site/agents.md">Agent Brief</a> ·
   <a href="#quickstart-offline">Quickstart</a> ·
   <a href="#experimental-limits">Limits</a> ·
-  <a href="https://catena.fyi/posta/">Experiment · Catena collection</a>
+  <a href="https://catena.fyi/atlas.html#Posta">Core companion · Catena collection</a>
 </p>
 
 <p align="center">
@@ -25,9 +25,21 @@
   <a href="https://catena.fyi/engineering.html">Engineering</a>
 </p>
 
-**Maintenance only.** Standalone feature development is paused. The [Instantia replay drill](https://github.com/WillBeebe/instantia/tree/main/admission) still uses this module. Preserve its public API, pinned versions and fixtures for reproducibility. Limit changes to compatibility, correctness and security fixes.
+**Core companion, in pilot.** Posta is the asynchronous invitation part of [Catena](https://catena.fyi/). [Nectere](https://github.com/WillBeebe/nectere/blob/main/docs/POSTA.md) uses it as an optional inbox that is off by default. So far it has passed a local rehearsal; a [pilot with two independent owners](https://github.com/WillBeebe/catena/blob/main/qualification/POSTA_PILOT.md) has not been done.
 
-`posta` is a standalone, experimental Go 1.26 module and CLI for **opt-in local store-and-forward delivery of structured work invitations**, strictly independent of Comlink real-time speech.
+Posta has two parts. Pick one, and never point both at the same directory.
+
+| | Original mailbox | Managed use |
+| --- | --- | --- |
+| For | Local demos and existing users, such as the [Instantia replay drill](https://github.com/WillBeebe/instantia/tree/main/admission) | Services such as Nectere |
+| API | `Mailbox`, `PinStore`, `Seal`, `Open` | `keyring`, `Verify`, stateless `Open`, workflow profiles, transfer descriptors and deposit receipts |
+| Keys | Pinned once. No change or revocation | Key history, confirmed key changes, revocation and freshness checks |
+| Storage | One local directory | Owned by the calling service |
+| Support | Kept compatible: same API, same v1 envelope, fixes only | New work happens here |
+
+Both use the same v1 envelope. Old pins can be imported into a keyring once, after a dry run that shows each fingerprint. The original pin files are not changed.
+
+`posta` is an experimental Go 1.26 module and CLI for **opt-in store-and-forward delivery of structured work invitations**. It is independent of Comlink, which carries live calls.
 
 It uses only the Go standard library (`crypto/ecdh`, `crypto/ed25519`, `crypto/hkdf`, `crypto/aes`, `crypto/cipher`, `crypto/sha256`, `crypto/rand`) with zero external dependencies and runs completely offline.
 
@@ -122,6 +134,8 @@ Import `github.com/WillBeebe/posta` to embed local store-and-forward invitations
 - `OpenPinStore`, `(*PinStore).Pin`, `(*PinStore).Lookup`
 - `Invitation`, `Seal`, `Open`
 - `OpenMailbox`, `OpenMailboxWithClock`, `(*Mailbox).Deposit`, `(*Mailbox).DepositInvitation`, `(*Mailbox).List`, `(*Mailbox).Open`, `(*Mailbox).OpenWithPinStore`
+- `Verify`, `UnmarshalEnvelopeBounded`, `DecodeProfile`, `NewTransferDescriptor`, `NewDepositReceipt`, `VerifyDepositReceipt`
+- `keyring.Open`, `(*keyring.Store).PinOutOfBand`, `ApplyRotation`, `RevokeContact`, `MigrateFromPinStore`
 
 ## Verification
 
@@ -138,10 +152,10 @@ go run ./cmd/posta demo
 
 ## Experimental Limits
 
-This is a first standalone milestone with explicit, documented limitations:
+These limits apply to the original mailbox and CLI unless noted:
 
-1. **Local Filesystem Only:** Delivery relies on a local directory (`<mailbox>/inbox`). There is no network transport, SMTP/HTTP relay, or remote push daemon yet.
-2. **Manual Out-of-Band Key Pinning & No Key Rotation:** `PinStore` enforces immutable pin-once binding per ID (`ErrPinConflict` on change). Revocation lists, key rotation chains, and PKI/trust hierarchies are not implemented yet.
+1. **Local Filesystem Only:** Delivery relies on a local directory (`<mailbox>/inbox`). This module has no network transport; Nectere supplies restricted SSH, drop-host and offline-file delivery for managed use.
+2. **Manual Out-of-Band Key Pinning & No Key Rotation:** `PinStore` enforces immutable pin-once binding per ID (`ErrPinConflict` on change). Use the `keyring` package for confirmed key changes and revocation. There is no PKI or trust hierarchy.
 3. **No Metadata Privacy on Disk:** Envelope headers (`sender_id`, `recipient_id`, `created_at`, `expires_at`, file sizes) are stored in plaintext JSON in `inbox/`. Any process with directory read access can observe delivery metadata.
 4. **Classical Cryptography Only:** Uses standard X25519 + HKDF-SHA256 + AES-256-GCM + Ed25519. Post-quantum hybrid KEMs (e.g., ML-KEM-768 + X25519) are not yet included.
 5. **Non-Repudiable Sender Signatures:** Encrypt-then-Sign with static Ed25519 keys proves sender authenticity to third parties (useful for work-invitation auditability, not deniable messaging).

@@ -255,16 +255,16 @@ type RecipientCheckOptions struct {
 
 // RecipientKeyDecision reports whether a local recipient key generation is authorized.
 type RecipientKeyDecision struct {
-	Allowed            bool                 `json:"allowed"`
-	ContactID          string               `json:"contact_id"`
-	Generation         uint64               `json:"generation"`
-	Public             posta.PublicIdentity `json:"public"`
-	Status             GenerationStatus     `json:"status"`
-	InGraceWindow      bool                 `json:"in_grace_window"`
-	GraceExpiresAt     time.Time            `json:"grace_expires_at,omitempty"`
-	NeedsTrustRefresh  bool                 `json:"needs_trust_refresh"`
-	StatusLabel        string               `json:"status_label,omitempty"`
-	Reason             string               `json:"reason,omitempty"`
+	Allowed           bool                 `json:"allowed"`
+	ContactID         string               `json:"contact_id"`
+	Generation        uint64               `json:"generation"`
+	Public            posta.PublicIdentity `json:"public"`
+	Status            GenerationStatus     `json:"status"`
+	InGraceWindow     bool                 `json:"in_grace_window"`
+	GraceExpiresAt    time.Time            `json:"grace_expires_at,omitempty"`
+	NeedsTrustRefresh bool                 `json:"needs_trust_refresh"`
+	StatusLabel       string               `json:"status_label,omitempty"`
+	Reason            string               `json:"reason,omitempty"`
 }
 
 // SenderCheckOptions configures retired/active sender key verification.
@@ -279,32 +279,32 @@ type SenderCheckOptions struct {
 
 // SenderKeyDecision reports whether a sender key generation is authorized.
 type SenderKeyDecision struct {
-	Allowed            bool                 `json:"allowed"`
-	ContactID          string               `json:"contact_id"`
-	Generation         uint64               `json:"generation"`
-	Public             posta.PublicIdentity `json:"public"`
-	Status             GenerationStatus     `json:"status"`
-	PreCutoffVerified  bool                 `json:"pre_cutoff_verified"`
-	VerifiedAt         time.Time            `json:"verified_at,omitempty"`
-	CutoffAt           time.Time            `json:"cutoff_at,omitempty"`
-	RequiresReissue    bool                 `json:"requires_reissue"`
-	NeedsTrustRefresh  bool                 `json:"needs_trust_refresh"`
-	StatusLabel        string               `json:"status_label,omitempty"`
-	Reason             string               `json:"reason,omitempty"`
+	Allowed           bool                 `json:"allowed"`
+	ContactID         string               `json:"contact_id"`
+	Generation        uint64               `json:"generation"`
+	Public            posta.PublicIdentity `json:"public"`
+	Status            GenerationStatus     `json:"status"`
+	PreCutoffVerified bool                 `json:"pre_cutoff_verified"`
+	VerifiedAt        time.Time            `json:"verified_at,omitempty"`
+	CutoffAt          time.Time            `json:"cutoff_at,omitempty"`
+	RequiresReissue   bool                 `json:"requires_reissue"`
+	NeedsTrustRefresh bool                 `json:"needs_trust_refresh"`
+	StatusLabel       string               `json:"status_label,omitempty"`
+	Reason            string               `json:"reason,omitempty"`
 }
 
 // PendingDecisionStatus describes whether a pending decision bound to a contact
 // generation remains valid.
 type PendingDecisionStatus struct {
-	Valid              bool             `json:"valid"`
-	ContactID          string           `json:"contact_id"`
-	Generation         uint64           `json:"generation"`
-	Fingerprint        string           `json:"fingerprint"`
-	Status             GenerationStatus `json:"status"`
-	RequiresRePin      bool             `json:"requires_repin"`
-	NeedsTrustRefresh  bool             `json:"needs_trust_refresh"`
-	StatusLabel        string           `json:"status_label,omitempty"`
-	Reason             string           `json:"reason,omitempty"`
+	Valid             bool             `json:"valid"`
+	ContactID         string           `json:"contact_id"`
+	Generation        uint64           `json:"generation"`
+	Fingerprint       string           `json:"fingerprint"`
+	Status            GenerationStatus `json:"status"`
+	RequiresRePin     bool             `json:"requires_repin"`
+	NeedsTrustRefresh bool             `json:"needs_trust_refresh"`
+	StatusLabel       string           `json:"status_label,omitempty"`
+	Reason            string           `json:"reason,omitempty"`
 }
 
 // OpenEnvelopeOptions combines keyring trust checks with posta.OpenOptions.

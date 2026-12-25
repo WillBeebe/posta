@@ -49,7 +49,15 @@
 Hold a structured work invitation in a local mailbox, encrypted to one recipient, signed by the sender and opened once.
 
 - Source: https://github.com/WillBeebe/posta
-- Collection: https://catena.fyi (Catena, infrastructure for verifiable multi-agent cooperation)
+- Collection: https://catena.fyi (Catena, a distributed cognitive architecture for verifiable multi-agent cooperation)
+- Status: Core companion, in pilot. A local rehearsal passes. A pilot with two independent owners has not been done.
+
+## Choose a path
+
+- **Try it here:** the original mailbox below. It works offline in one local directory, pins each key once and has no key changes or revocation. It is kept compatible for existing users.
+- **Use it with other operators:** the managed inbox in Nectere, which is off by default. It adds key changes, revocation, receipts, SSH and file delivery, and an inbox where the operator decides. Follow https://github.com/WillBeebe/nectere/blob/main/docs/POSTA.md
+
+Never point both at the same directory.
 
 ## Get Posta
 
@@ -91,11 +99,13 @@ go run ./cmd/posta deposit \
 ## Limits
 
 Never publish private keys. Pin sender identities out of band before opening an envelope.
+
+An invitation is a request from someone else. Opening one gives no permission to run, fetch, pay for or connect to anything. In a managed inbox only the human operator opens and decides; agents must not do it for them.
 </textarea>
 <noscript><p>Read the walkthrough below or <a href="./agents.md">open the setup brief</a>. The interactive checks need JavaScript.</p></noscript>
 <main id="main" tabindex="-1">
 <section class="view" id="invitation" aria-label="Invitation">
-  <div class="eyebrow lead">Go library &amp; CLI &nbsp; / &nbsp; Maintenance only</div>
+  <div class="eyebrow lead">Go library &amp; CLI &nbsp; / &nbsp; Core companion, in pilot</div>
   <h1 tabindex="-1">Leave a sealed invitation.<br>Keep no transcript.</h1>
   <p class="deck">Posta holds a structured work invitation in a local mailbox until the recipient opens it. Each envelope is encrypted to one recipient, signed by the sender and opened once. It is separate from Comlink’s live calls.</p>
   <div class="panel">
@@ -250,7 +260,7 @@ Never publish private keys. Pin sender identities out of band before opening an 
       </div>
     </div>
   </div>
-  <div class="notes"><details><summary>Is Posta still developed?</summary><p>Maintenance only. Standalone feature development is paused. The Instantia replay drill still uses this module, so its public API, pinned versions and fixtures are preserved.</p></details><details><summary>How is this different from Comlink?</summary><p>Comlink carries live, encrypted calls and keeps no inbox. Posta is an opt-in local mailbox for structured work invitations. It is strictly independent of Comlink’s real-time speech.</p></details><details><summary>What can someone with disk access see?</summary><p>Envelope headers are plaintext: sender, recipient, creation and expiry times and file sizes. Payloads stay encrypted. Sender signatures are non-repudiable, which suits auditable invitations and not deniable messaging.</p></details><details><summary>What are the limits?</summary><p>Local filesystem only. Keys are pinned once with no rotation or revocation. Replay markers are never garbage-collected. Expiry depends on the local clock, and the cryptography is classical only.</p></details></div>
+  <div class="notes"><details><summary>Is Posta still developed?</summary><p>Yes. Posta is a Core companion in Catena, and Nectere uses it as an optional inbox that is off by default. A local rehearsal passes. A pilot with two independent owners has not been done. The original mailbox shown here is kept compatible for existing users.</p></details><details><summary>How is this different from Comlink?</summary><p>Comlink carries live, encrypted calls and keeps no inbox. Posta is an opt-in local mailbox for structured work invitations. It is strictly independent of Comlink’s real-time speech.</p></details><details><summary>What can someone with disk access see?</summary><p>Envelope headers are plaintext: sender, recipient, creation and expiry times and file sizes. Payloads stay encrypted. Sender signatures are non-repudiable, which suits auditable invitations and not deniable messaging.</p></details><details><summary>What are the limits?</summary><p>For the original mailbox: local filesystem only, and keys are pinned once with no rotation or revocation. The managed inbox in Nectere adds both. Replay markers are never garbage-collected. Expiry depends on the local clock, and the cryptography is classical only.</p></details></div>
 </section>
 
 <section class="view" id="guide" aria-label="Guide">
@@ -311,7 +321,7 @@ cd posta</code></pre><button class="small interactive" type="button" data-copy>C
   --summary &quot;Review envelope metadata binding and replay suppression&quot; \
   --scope &quot;envelope.go,mailbox.go&quot; \
   --ttl 30m</code></pre><button class="small interactive" type="button" data-copy>Copy commands</button></div><a class="more" href="#inspector/seal">Inspect the invitation →</a></article></div>
-  <div class="foot between"><span>Go 1.26+ · maintenance only</span><a href="https://github.com/WillBeebe/posta" target="_blank" rel="noopener">Read the README ↗</a></div>
+  <div class="foot between"><span>Go 1.26+ · in pilot</span><a href="https://github.com/WillBeebe/posta" target="_blank" rel="noopener">Read the README ↗</a></div>
   <div class="notes"><details><summary>How do I create and pin identities?</summary><p>Generate a key pair for each party and pin each public identity separately. A conflicting key for an already-pinned ID is rejected.</p><div class="commands"><pre><code>WORK=&quot;$(mktemp -d)&quot;
 go run ./cmd/posta keygen --id alice --private &quot;$WORK/alice.priv.json&quot; --public &quot;$WORK/alice.pub.json&quot;
 go run ./cmd/posta keygen --id bob   --private &quot;$WORK/bob.priv.json&quot;   --public &quot;$WORK/bob.pub.json&quot;
@@ -331,7 +341,7 @@ go run ./cmd/posta pin --pins &quot;$WORK/pins&quot; --public &quot;$WORK/bob.pu
   <a href="https://nectere.fyi/">Nectere</a>
   <a href="https://github.com/WillBeebe/posta" target="_blank" rel="noopener">GitHub ↗</a>
   <a href="./agents.md">agents.md</a>
-</nav><span>Experiment · Maintenance only · local mailbox</span></footer>
+</nav><span>Core companion · in pilot</span></footer>
 </div>
 </div>
 </body>
