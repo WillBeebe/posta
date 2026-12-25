@@ -135,7 +135,14 @@ Import `github.com/WillBeebe/posta` to embed local store-and-forward invitations
 - `Invitation`, `Seal`, `Open`
 - `OpenMailbox`, `OpenMailboxWithClock`, `(*Mailbox).Deposit`, `(*Mailbox).DepositInvitation`, `(*Mailbox).List`, `(*Mailbox).Open`, `(*Mailbox).OpenWithPinStore`
 - `Verify`, `UnmarshalEnvelopeBounded`, `DecodeProfile`, `NewTransferDescriptor`, `NewDepositReceipt`, `VerifyDepositReceipt`
-- `keyring.Open`, `(*keyring.Store).PinOutOfBand`, `ApplyRotation`, `RevokeContact`, `MigrateFromPinStore`
+- `keyring.Open`, `(*keyring.Store).PinOutOfBand`, `keyring.CreateRotationStatement`, `keyring.VerifyRotationStatement`, `(*keyring.Store).ApplyRotation`, `RevokeContact`, `MigrateFromPinStore`
+
+## Planned Operator CLI Subcommands
+
+Two operator workflows are already implemented in live library code and need thin CLI subcommands that call those helpers directly (do not duplicate signing, validation, or reconciliation logic in CLI wrappers):
+
+1. **Generate a signed key-rotation statement** (`cmd/posta` and/or `dag-ctl posta`): invoke `keyring.CreateRotationStatement` and `keyring.VerifyRotationStatement` in `github.com/WillBeebe/posta/keyring` (and `(*keyring.Store).ApplyRotation` / Nectere's `(*Service).RotateContactKey` when applying a confirmed rotation) so operators can run the two-owner changed-key drill from the CLI without custom Go harnesses.
+2. **Exit `review_only` mode after backup restore reconciliation** (`dag-ctl posta` in Nectere): expose a CLI subcommand calling `(*Service).CompleteBackupReconciliation(ctx, operatorID, note)` in `nectere/internal/posta/store.go` (paired with `EnterReviewOnlyMode`) after operator verification against external ledgers.
 
 ## Verification
 
