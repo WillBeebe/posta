@@ -61,7 +61,7 @@ Never point both at the same directory.
 
 ## Get Posta
 
-Use Git and Go 1.26 or newer. Posta uses only the standard library and runs offline.
+Use Git and Go 1.27 or newer. Posta uses only the standard library and runs offline.
 
 ```sh
 git clone https://github.com/WillBeebe/posta.git
@@ -309,7 +309,7 @@ An invitation is a request from someone else. Opening one gives no permission to
   </div>
   <div class="folio between"><h2>Run it locally</h2><span class="eyebrow interactive folio-step">Step 01 of 03</span></div>
   <nav class="chapters interactive" aria-label="Getting started"><a href="#guide/start"><i>01</i>Get Posta</a><a href="#guide/demo"><i>02</i>Run the demo</a><a href="#guide/send"><i>03</i>Send an invitation</a></nav>
-  <div class="chapters-body"><article data-chapter="start"><p>Use Git and Go 1.26 or newer. Posta uses only the standard library and runs offline.</p><div class="commands"><pre><code>git clone https://github.com/WillBeebe/posta.git
+  <div class="chapters-body"><article data-chapter="start"><p>Use Git and Go 1.27 or newer. Posta uses only the standard library and runs offline.</p><div class="commands"><pre><code>git clone https://github.com/WillBeebe/posta.git
 cd posta</code></pre><button class="small interactive" type="button" data-copy>Copy commands</button></div><a class="more interactive" href="#guide/demo">Run the demo →</a></article><article data-chapter="demo"><p>The demo runs an isolated end-to-end self-test in a temporary directory and prints one <code>agent-report/v1</code> object.</p><div class="commands"><pre><code>go run ./cmd/posta demo</code></pre><button class="small interactive" type="button" data-copy>Copy commands</button></div><a class="more interactive" href="#guide/send">Send an invitation →</a></article><article data-chapter="send"><p>With test identities for Alice and Bob generated and pinned, seal and deposit a work invitation that expires in 30 minutes. <a href="https://github.com/WillBeebe/posta#2-local-mailbox-cli-workflow" target="_blank" rel="noopener">Create the identities first ↗</a></p><div class="commands"><pre><code>go run ./cmd/posta deposit \
   --mailbox &quot;$WORK/mailbox&quot; \
   --sender-key &quot;$WORK/alice.priv.json&quot; \
@@ -321,7 +321,7 @@ cd posta</code></pre><button class="small interactive" type="button" data-copy>C
   --summary &quot;Review envelope metadata binding and replay suppression&quot; \
   --scope &quot;envelope.go,mailbox.go&quot; \
   --ttl 30m</code></pre><button class="small interactive" type="button" data-copy>Copy commands</button></div><a class="more" href="#inspector/seal">Inspect the invitation →</a></article></div>
-  <div class="foot between"><span>Go 1.26+ · in pilot</span><a href="https://github.com/WillBeebe/posta" target="_blank" rel="noopener">Read the README ↗</a></div>
+  <div class="foot between"><span>Go 1.27+ · in pilot</span><a href="https://github.com/WillBeebe/posta" target="_blank" rel="noopener">Read the README ↗</a></div>
   <div class="notes"><details><summary>How do I create and pin identities?</summary><p>Generate a key pair for each party and pin each public identity separately. A conflicting key for an already-pinned ID is rejected.</p><div class="commands"><pre><code>WORK=&quot;$(mktemp -d)&quot;
 go run ./cmd/posta keygen --id alice --private &quot;$WORK/alice.priv.json&quot; --public &quot;$WORK/alice.pub.json&quot;
 go run ./cmd/posta keygen --id bob   --private &quot;$WORK/bob.priv.json&quot;   --public &quot;$WORK/bob.pub.json&quot;

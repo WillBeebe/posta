@@ -15,7 +15,7 @@ Never point both at the same directory.
 
 ## Get Posta
 
-Use Git and Go 1.26 or newer. Posta uses only the standard library and runs offline.
+Use Git and Go 1.27 or newer. Posta uses only the standard library and runs offline.
 
 ```sh
 git clone https://github.com/WillBeebe/posta.git

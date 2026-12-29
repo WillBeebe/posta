@@ -39,7 +39,7 @@ Posta has two parts. Pick one, and never point both at the same directory.
 
 Both use the same v1 envelope. Old pins can be imported into a keyring once, after a dry run that shows each fingerprint. The original pin files are not changed.
 
-`posta` is an experimental Go 1.26 module and CLI for **opt-in store-and-forward delivery of structured work invitations**. It is independent of Comlink, which carries live calls.
+`posta` is an experimental Go 1.27 module and CLI for **opt-in store-and-forward delivery of structured work invitations**. It is independent of Comlink, which carries live calls.
 
 It uses only the Go standard library (`crypto/ecdh`, `crypto/ed25519`, `crypto/hkdf`, `crypto/aes`, `crypto/cipher`, `crypto/sha256`, `crypto/rand`) with zero external dependencies and runs completely offline.
 
